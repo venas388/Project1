@@ -1,0 +1,238 @@
+import React, { useState } from 'react';
+import { useStore } from '../../hooks/use-store';
+import { Button } from '../ui/button';
+import { Input } from '../ui/input';
+import { Label } from '../ui/label';
+import { RadioGroup, RadioGroupItem } from '../ui/radio-group';
+import { 
+  Dialog, 
+  DialogContent, 
+  DialogHeader, 
+  DialogTitle, 
+  DialogTrigger 
+} from '../ui/dialog';
+import { 
+  CreditCard, 
+  Truck, 
+  Building, 
+  Wallet, 
+  Smartphone,
+  CheckCircle2,
+  ChevronRight,
+  MapPin
+} from 'lucide-react';
+import { toast } from 'sonner';
+
+export const CheckoutForm = () => {
+  const [step, setStep] = useState(1);
+  const [open, setOpen] = useState(false);
+  const { cart, clearCart, addOrder, user } = useStore();
+
+  const total = cart.reduce((acc, item) => acc + item.price * item.quantity, 0);
+  const deliveryFee = 5.00;
+  const grandTotal = total + deliveryFee;
+
+  const handleNext = () => {
+    if (step < 3) {
+      setStep(step + 1);
+    } else {
+      const newOrder = {
+        id: `ORD${Math.floor(1000 + Math.random() * 9000)}`,
+        customerId: user?.id || 'demo',
+        customerName: user?.name || 'Demo User',
+        address: '123 Health St, Medical City',
+        phone: '+1 234 567 890',
+        items: cart.map(item => ({
+          medicineId: item.id,
+          name: item.name,
+          quantity: item.quantity,
+          price: item.price,
+          isPrescriptionRequired: item.isPrescriptionRequired
+        })),
+        total: grandTotal,
+        status: 'Order Received' as const,
+        date: new Date().toISOString(),
+        deliveryMethod: 'Home Delivery' as const,
+      };
+      
+      addOrder(newOrder);
+      toast.success('Order placed successfully!');
+      clearCart();
+      setOpen(false);
+      setStep(1);
+    }
+  };
+
+  return (
+    <Dialog open={open} onOpenChange={setOpen}>
+      <DialogTrigger asChild>
+        <Button className="mt-4 w-full rounded-full h-12 text-lg font-bold">
+          Proceed to Checkout
+        </Button>
+      </DialogTrigger>
+      <DialogContent className="sm:max-w-[600px] rounded-[2.5rem] p-0 overflow-hidden">
+        <div className="grid grid-cols-1 md:grid-cols-5 h-full">
+          {/* Progress Sidebar */}
+          <div className="md:col-span-2 bg-primary p-8 text-primary-foreground">
+            <h2 className="text-xl font-black mb-8">Checkout</h2>
+            <div className="space-y-6">
+              {[
+                { s: 1, label: 'Delivery', icon: <Truck className="h-4 w-4" /> },
+                { s: 2, label: 'Payment', icon: <CreditCard className="h-4 w-4" /> },
+                { s: 3, label: 'Review', icon: <CheckCircle2 className="h-4 w-4" /> },
+              ].map((item) => (
+                <div key={item.s} className={`flex items-center gap-3 transition-opacity ${step >= item.s ? 'opacity-100' : 'opacity-40'}`}>
+                  <div className={`flex h-8 w-8 items-center justify-center rounded-xl ${step === item.s ? 'bg-white text-primary' : 'border border-white/30'}`}>
+                    {item.icon}
+                  </div>
+                  <span className="text-sm font-bold uppercase tracking-widest">{item.label}</span>
+                </div>
+              ))}
+            </div>
+            
+            <div className="mt-20 pt-8 border-t border-white/20">
+              <p className="text-xs font-bold uppercase tracking-widest opacity-60 mb-2">Order Summary</p>
+              <div className="space-y-2">
+                <div className="flex justify-between text-sm">
+                  <span>Subtotal</span>
+                  <span>${total.toFixed(2)}</span>
+                </div>
+                <div className="flex justify-between text-sm">
+                  <span>Delivery</span>
+                  <span>${deliveryFee.toFixed(2)}</span>
+                </div>
+                <div className="flex justify-between text-lg font-black pt-2">
+                  <span>Total</span>
+                  <span>${grandTotal.toFixed(2)}</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          {/* Form Area */}
+          <div className="md:col-span-3 p-8 flex flex-col">
+            <div className="flex-1">
+              {step === 1 && (
+                <div className="space-y-6">
+                  <h3 className="text-xl font-bold">Delivery Options</h3>
+                  <RadioGroup defaultValue="home" className="grid grid-cols-1 gap-4">
+                    <div>
+                      <RadioGroupItem value="home" id="home" className="peer sr-only" />
+                      <Label
+                        htmlFor="home"
+                        className="flex items-center gap-4 rounded-2xl border-2 p-4 cursor-pointer hover:bg-muted/50 peer-data-[state=checked]:border-primary peer-data-[state=checked]:bg-primary/5 transition-all"
+                      >
+                        <div className="p-2 rounded-xl bg-muted">
+                          <Truck className="h-5 w-5 text-primary" />
+                        </div>
+                        <div className="flex-1">
+                          <p className="font-bold">Home Delivery</p>
+                          <p className="text-xs text-muted-foreground">Doorstep delivery within 2-4 hours</p>
+                        </div>
+                      </Label>
+                    </div>
+                    <div>
+                      <RadioGroupItem value="pickup" id="pickup" className="peer sr-only" />
+                      <Label
+                        htmlFor="pickup"
+                        className="flex items-center gap-4 rounded-2xl border-2 p-4 cursor-pointer hover:bg-muted/50 peer-data-[state=checked]:border-primary peer-data-[state=checked]:bg-primary/5 transition-all"
+                      >
+                        <div className="p-2 rounded-xl bg-muted">
+                          <Building className="h-5 w-5 text-primary" />
+                        </div>
+                        <div className="flex-1">
+                          <p className="font-bold">Store Pickup</p>
+                          <p className="text-xs text-muted-foreground">Collect from your nearest pharmacy</p>
+                        </div>
+                      </Label>
+                    </div>
+                  </RadioGroup>
+
+                  <div className="space-y-4 pt-4">
+                    <Label className="text-sm font-bold uppercase tracking-widest text-muted-foreground">Delivery Address</Label>
+                    <div className="flex items-center gap-3 p-4 rounded-2xl border bg-muted/20">
+                      <MapPin className="h-5 w-5 text-muted-foreground" />
+                      <div className="flex-1">
+                        <p className="text-sm font-medium">123 Health St, Medical City</p>
+                        <p className="text-xs text-muted-foreground">Default Address</p>
+                      </div>
+                      <Button variant="ghost" size="sm" className="text-primary font-bold">Change</Button>
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              {step === 2 && (
+                <div className="space-y-6">
+                  <h3 className="text-xl font-bold">Payment Method</h3>
+                  <div className="grid grid-cols-2 gap-4">
+                    {[
+                      { id: 'card', label: 'Card', icon: <CreditCard className="h-5 w-5" /> },
+                      { id: 'wallet', label: 'Wallet', icon: <Wallet className="h-5 w-5" /> },
+                      { id: 'bank', label: 'Bank', icon: <Building className="h-5 w-5" /> },
+                      { id: 'ussd', label: 'USSD', icon: <Smartphone className="h-5 w-5" /> },
+                    ].map((m) => (
+                      <div key={m.id} className="relative group">
+                        <input type="radio" name="payment" id={m.id} className="peer sr-only" defaultChecked={m.id === 'card'} />
+                        <Label
+                          htmlFor={m.id}
+                          className="flex flex-col items-center gap-2 rounded-2xl border-2 p-4 cursor-pointer hover:bg-muted/50 peer-checked:border-primary peer-checked:bg-primary/5 transition-all text-center"
+                        >
+                          <div className="p-3 rounded-xl bg-muted mb-1">
+                            {m.icon}
+                          </div>
+                          <p className="text-xs font-bold uppercase tracking-widest">{m.label}</p>
+                        </Label>
+                      </div>
+                    ))}
+                  </div>
+                  <div className="space-y-4 pt-4">
+                    <div className="grid gap-2">
+                      <Label htmlFor="card-number">Card Details</Label>
+                      <Input id="card-number" placeholder="**** **** **** 4242" className="rounded-xl" />
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              {step === 3 && (
+                <div className="space-y-6">
+                  <h3 className="text-xl font-bold">Review Order</h3>
+                  <div className="space-y-4">
+                    <p className="text-sm text-muted-foreground">Please review your items and delivery information before placing the order.</p>
+                    <div className="max-h-40 overflow-y-auto space-y-2 pr-2">
+                      {cart.map(item => (
+                        <div key={item.id} className="flex justify-between text-sm py-1 border-b border-dashed">
+                          <span>{item.name} x{item.quantity}</span>
+                          <span className="font-bold">${(item.price * item.quantity).toFixed(2)}</span>
+                        </div>
+                      ))}
+                    </div>
+                    <div className="rounded-2xl bg-secondary/10 p-4 border border-secondary/20">
+                      <div className="flex items-center gap-3">
+                        <Truck className="h-4 w-4 text-secondary-foreground" />
+                        <span className="text-xs font-bold text-secondary-foreground">Home Delivery (Express)</span>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              )}
+            </div>
+
+            <div className="flex gap-4 mt-8">
+              {step > 1 && (
+                <Button variant="outline" className="flex-1 rounded-2xl" onClick={() => setStep(step - 1)}>
+                  Back
+                </Button>
+              )}
+              <Button className="flex-[2] rounded-2xl gap-2 font-bold" onClick={handleNext}>
+                {step === 3 ? 'Place Order' : 'Next Step'}
+                <ChevronRight className="h-4 w-4" />
+              </Button>
+            </div>
+          </div>
+        </div>
+      </DialogContent>
+    </Dialog>
+  );
+};
